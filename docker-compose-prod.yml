@@ -72,20 +72,31 @@ services:
     networks:
       - theater_network
 
+#  mailhog:
+#    restart: always
+#    build:
+#      context: .
+#      dockerfile: ./docker/mailhog/Dockerfile
+#    container_name: mailhog_theater
+#    command: ["/bin/bash", "-c", "/commands/setup_mailhog_auth.sh && ~/go/bin/MailHog"]
+#    ports:
+#      - "8025:8025"
+#      - "1025:1025"
+#    env_file:
+#      - .env
+#    environment:
+#      MH_AUTH_FILE: /mailhog.auth
+#    networks:
+#      - theater_network
+
+
   mailhog:
-    restart: always
-    build:
-      context: .
-      dockerfile: ./docker/mailhog/Dockerfile
+    image: mailhog/mailhog:latest
     container_name: mailhog_theater
-    command: ["/bin/bash", "-c", "/commands/setup_mailhog_auth.sh && ~/go/bin/MailHog"]
+    restart: always
     ports:
       - "8025:8025"
       - "1025:1025"
-    env_file:
-      - .env
-    environment:
-      MH_AUTH_FILE: /mailhog.auth
     networks:
       - theater_network
 

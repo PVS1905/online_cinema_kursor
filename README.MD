@@ -92,7 +92,7 @@ Access restricted to authorized users only.
 Clone the repository:
 
 
-git clone https://github.com/yourusername/online-cinema.git
+git clone https://github.com/PVS1905/online_cinema/tree/develop
 cd online-cinema
 Create .env file:
 
