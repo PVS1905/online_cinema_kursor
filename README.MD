@@ -108,6 +108,7 @@ REDIS_PASSWORD=...
 Build and run all containers:
 docker-compose -f docker-compose-dev.yml up --build
 
+[//]: # (docker compose -f docker-compose-dev.yml down)
 
 FastAPI: http://localhost:8000
 
