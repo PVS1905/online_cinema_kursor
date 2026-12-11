@@ -4,6 +4,14 @@
 ALEMBIC_CONFIG="/usr/src/alembic/alembic.ini"
 MIGRATIONS_DIR="/usr/src/fastapi/database/migrations/versions"
 
+ensure_initial_admin() {
+    echo "Ensuring initial administrator..."
+    if ! python -m database.bootstrap; then
+        echo "Failed to ensure initial administrator."
+        exit 1
+    fi
+}
+
 echo "Checking for changes before generating a migration..."
 
 # Ensure the migrations folder exists
@@ -32,6 +40,7 @@ if ! psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt" | g
 #    python -m database.populate
 #    echo "Database saver script completed."
 
+    ensure_initial_admin
     exit 0
 fi
 
@@ -61,3 +70,5 @@ fi
 #echo "Running database saver script..."
 #python -m database.populate
 #echo "Database saver script completed."
+
+ensure_initial_admin

@@ -835,7 +835,7 @@ async def get_notifications(user: User = Depends(get_current_user), db: AsyncSes
 async def mark_notifications_as_read(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     await db.execute(
         update(Notification)
-        .where(Notification.recipient_id == user.id, Notification.is_read is False)
+        .where(Notification.recipient_id == user.id, Notification.is_read.is_(False))
         .values(is_read=True)
     )
     await db.commit()

@@ -55,7 +55,7 @@ class EmailSender(EmailSenderInterface):
         message.attach(MIMEText(html_content, "html"))
 
         try:
-            smtp = aiosmtplib.SMTP(hostname=self._hostname, port=self._port, start_tls=self._use_tls)
+            smtp = aiosmtplib.SMTP(hostname=self._hostname, port=self._port, start_tls=False)
             await smtp.connect()
             if self._use_tls:
                 await smtp.starttls()

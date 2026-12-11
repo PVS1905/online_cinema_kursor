@@ -20,6 +20,7 @@ from database import (
     MovieModel, UserGroup, UserGroupEnum
 )
 from database import get_db_contextmanager
+from database.bootstrap import ensure_initial_admin
 
 CHUNK_SIZE = 1000
 
@@ -336,6 +337,8 @@ async def main() -> None:
     """
     settings = get_settings()
     async with get_db_contextmanager() as db_session:
+        await ensure_initial_admin(db_session)
+
         seeder = CSVDatabaseSeeder(settings.PATH_TO_MOVIES_CSV, db_session)
 
         if not await seeder.is_db_populated():

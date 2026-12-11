@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from typing import cast, List
+import logging
+from typing import cast, List, Awaitable
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy import select, delete
 from sqlalchemy.exc import SQLAlchemyError
@@ -16,7 +17,7 @@ from database import (
     PasswordResetToken,
     RefreshToken
 )
-from exceptions import BaseSecurityError
+from exceptions import BaseSecurityError, BaseEmailError
 from notifications import EmailSenderInterface
 from schemas import (
     UserRegistrationRequestSchema,
@@ -30,13 +31,35 @@ from schemas import (
     TokenRefreshRequestSchema,
     TokenRefreshResponseSchema
 )
-from schemas.accounts import UserUpdatePasswordRequestSchema, UserOut, ChangeUserGroupSchema
+from schemas.accounts import (
+    UserUpdatePasswordRequestSchema,
+    UserOut,
+    ChangeUserGroupSchema,
+    ResendActivationRequestSchema,
+)
 from security.interfaces import JWTAuthManagerInterface
 from security.jwt_manager_instance import get_current_user, require_group
 from sqlalchemy.orm import selectinload
 
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+GENERIC_ACTIVATION_EMAIL_MESSAGE = (
+    "If you are registered and the account is not activated, "
+    "you will receive an email with instructions."
+)
+
+
+def _app_url(settings: BaseAppSettings, path: str) -> str:
+    return f"{str(settings.PUBLIC_APP_URL).rstrip('/')}{path}"
+
+
+async def _send_email_or_log(send_coro: Awaitable[None]) -> None:
+    try:
+        await send_coro
+    except BaseEmailError:
+        logger.exception("Email notification failed; the account operation still succeeded.")
 
 
 @router.post(
@@ -72,6 +95,7 @@ async def register_user(
         user_data: UserRegistrationRequestSchema,
         db: AsyncSession = Depends(get_db),
         email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        settings: BaseAppSettings = Depends(get_settings),
 ) -> UserRegistrationResponseSchema:
     """
     Endpoint for user registration.
@@ -132,12 +156,12 @@ async def register_user(
             detail="An error occurred during user creation."
         ) from e
     else:
-        # activation_link = "http://127.0.0.1/accounts/activate/"
-        activation_link = f"http://127.0.0.1:8000/api/accounts/activate?token={activation_token.token}"
-
-        await email_sender.send_activation_email(
-            new_user.email,
-            activation_link
+        activation_link = _app_url(
+            settings,
+            f"/api/v1/accounts/activate/?token={activation_token.token}",
+        )
+        await _send_email_or_log(
+            email_sender.send_activation_email(new_user.email, activation_link)
         )
 
         return UserRegistrationResponseSchema.model_validate(new_user)
@@ -178,6 +202,7 @@ async def activate_account(
         activation_data: UserActivationRequestSchema,
         db: AsyncSession = Depends(get_db),
         email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        settings: BaseAppSettings = Depends(get_settings),
 ) -> MessageResponseSchema:
     """
     Endpoint to activate a user's account.
@@ -233,12 +258,12 @@ async def activate_account(
     await db.delete(token_record)
     await db.commit()
 
-    # login_link = "http://127.0.0.1/accounts/login/"
-    login_link = "http://127.0.0.1:8000/accounts/login/"
-
-    await email_sender.send_activation_complete_email(
-        str(activation_data.email),
-        login_link
+    login_link = _app_url(settings, "/api/v1/accounts/login/")
+    await _send_email_or_log(
+        email_sender.send_activation_complete_email(
+            str(activation_data.email),
+            login_link,
+        )
     )
 
     return MessageResponseSchema(message="User account activated successfully.")
