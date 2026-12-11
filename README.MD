@@ -118,13 +118,25 @@ Mailhog: http://localhost:8025
 
 PgAdmin: http://localhost:3333
 
-👤 Pre-created Users for Testing
-The following users are automatically created for quick testing:
+👤 Initial administrator
 
-Role	Email	Password
-Admin	admin@example.com	stringAS!1
-Moderator	moderator@example.com	stringAS!1
-User	user@example.com	stringAS!1
+During database initialization the migrator checks whether an Admin already exists.
 
-These users are created via initial database scripts or fixtures. Use them to test role-based functionality such as moderation, administration, and user interactions.
+- If there is no administrator, an active admin account is created.
+- If an administrator already exists, the database is left unchanged: email, password, and role are not updated.
+
+Log in with this account to check admin functionality:
+
+| Role  | Email              | Password   |
+|-------|--------------------|------------|
+| Admin | admin@example.com  | stringAS!1 |
+
+```http
+POST http://localhost:8000/api/v1/accounts/login/
+Content-Type: application/json
+
+{"email": "admin@example.com", "password": "stringAS!1"}
+```
+
+The same values are the defaults for `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` in `.env.sample`. They are applied only when the administrator is created for the first time.
 
